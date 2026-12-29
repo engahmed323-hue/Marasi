@@ -18,6 +18,11 @@ import {
 } from './data/marasiData';
 import type { SiteContent } from './types/siteContent';
 import { getDefaultSiteContent } from './utils/defaultContent';
+import {
+  adminLogout,
+  getAdminStatus,
+  loadSiteContent,
+} from './utils/apiAdapter';
 
 export default function App() {
   const [lang, setLang] = useState<Language>('ar');
@@ -27,7 +32,7 @@ export default function App() {
     getDefaultSiteContent()
   );
 
-  // Admin auth state (session token lives strictly in memory, never in localStorage)
+  // Admin auth state (server session token lives strictly in memory)
   const [adminToken, setAdminToken] = useState<string | null>(null);
   const [adminConfigured, setAdminConfigured] = useState<boolean>(false);
   const [adminEnvOverride, setAdminEnvOverride] = useState<boolean>(false);
@@ -41,23 +46,19 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
-    fetch('/api/content')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { content?: SiteContent | null } | null) => {
-        if (active && data?.content) {
-          setSiteContent(data.content);
+    loadSiteContent()
+      .then((content) => {
+        if (active && content) {
+          setSiteContent(content);
         }
       })
-      .catch(() => {
-        // Fallback smoothly to bundled defaults if server content is empty
-      });
+      .catch(() => {});
 
-    fetch('/api/admin/status')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((status: { configured?: boolean; envOverride?: boolean } | null) => {
-        if (active && status) {
-          setAdminConfigured(Boolean(status.configured));
-          setAdminEnvOverride(Boolean(status.envOverride));
+    getAdminStatus()
+      .then((status) => {
+        if (active) {
+          setAdminConfigured(status.configured);
+          setAdminEnvOverride(status.envOverride);
         }
       })
       .catch(() => {});
@@ -73,15 +74,9 @@ export default function App() {
       return;
     }
     try {
-      const res = await fetch('/api/admin/status');
-      if (res.ok) {
-        const status = (await res.json()) as {
-          configured?: boolean;
-          envOverride?: boolean;
-        };
-        setAdminConfigured(Boolean(status.configured));
-        setAdminEnvOverride(Boolean(status.envOverride));
-      }
+      const status = await getAdminStatus();
+      setAdminConfigured(status.configured);
+      setAdminEnvOverride(status.envOverride);
     } catch {
       // Proceed with cached status
     }
@@ -101,10 +96,7 @@ export default function App() {
     setAdminToken(null);
     setPanelOpen(false);
     if (token) {
-      fetch('/api/admin/logout', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-      }).catch(() => {});
+      adminLogout(token).catch(() => {});
     }
   };
 

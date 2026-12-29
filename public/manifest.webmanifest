@@ -1,0 +1,21 @@
+{
+  "name": "مراسي للخدمات الهندسية والتوريدات",
+  "short_name": "مراسي",
+  "description": "الموقع الرسمي لشركة مراسي للخدمات الهندسية والتوريدات — المقطم، القاهرة.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#F6F7F9",
+  "theme_color": "#0E2235",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

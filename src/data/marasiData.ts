@@ -1,3 +1,8 @@
+import heroImg from '../assets/images/hero_industrial_facility_1798546855542.jpg';
+import valvesPumpsImg from '../assets/images/service_valves_pumps_1798546856279.jpg';
+import exchangerBearingImg from '../assets/images/service_exchanger_bearing_1798546856155.jpg';
+import suppliesImg from '../assets/images/supplies_consumables_1798546855845.jpg';
+
 export type Language = 'ar' | 'en';
 
 export type ServiceCategory =
@@ -29,11 +34,11 @@ export interface SupplyCategory {
 }
 
 export const ASSETS = {
-  logo: '/assets/aistudio/icon_e231066d.png',
-  hero: '/src/assets/images/hero_industrial_facility_1798546855542.jpg',
-  valvesPumps: '/src/assets/images/service_valves_pumps_1798546856279.jpg',
-  exchangerBearing: '/src/assets/images/service_exchanger_bearing_1798546856155.jpg',
-  supplies: '/src/assets/images/supplies_consumables_1798546855845.jpg',
+  logo: './icon.png',
+  hero: heroImg,
+  valvesPumps: valvesPumpsImg,
+  exchangerBearing: exchangerBearingImg,
+  supplies: suppliesImg,
 } as const;
 
 /**

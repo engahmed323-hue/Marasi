@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { Eye, EyeOff, Lock, X } from 'lucide-react';
 import type { Language } from '../data/marasiData';
+import { adminAuthenticate } from '../utils/apiAdapter';
 
 interface AdminLoginModalProps {
   open: boolean;
@@ -66,28 +67,17 @@ export function AdminLoginModal({
 
     setLoading(true);
     try {
-      const endpoint = isSetup ? '/api/admin/setup' : '/api/admin/login';
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password }),
-      });
-      const data = (await res.json().catch(() => ({}))) as {
-        token?: string;
-        envOverride?: boolean;
-        error?: string;
-      };
-
-      if (!res.ok || !data.token) {
-        if (data.error === 'wrong_password') {
+      const res = await adminAuthenticate(isSetup, password);
+      if (!res.ok || !res.token) {
+        if (res.error === 'wrong_password') {
           setError(isAr ? 'كلمة المرور غير صحيحة.' : 'Incorrect password.');
-        } else if (data.error === 'too_many_attempts') {
+        } else if (res.error === 'too_many_attempts') {
           setError(
             isAr
               ? 'تم تجاوز عدد المحاولات. يرجى الانتظار بضع دقائق.'
               : 'Too many attempts. Please wait a few minutes.'
           );
-        } else if (data.error === 'already_configured') {
+        } else if (res.error === 'already_configured') {
           setError(
             isAr
               ? 'تم تعيين كلمة المرور بالفعل. أعد فتح النافذة للدخول.'
@@ -103,12 +93,10 @@ export function AdminLoginModal({
         return;
       }
 
-      onAuthenticated(data.token, Boolean(data.envOverride));
+      onAuthenticated(res.token, Boolean(res.envOverride));
     } catch {
       setError(
-        isAr
-          ? 'تعذر الاتصال بالخادم.'
-          : 'Unable to reach the server.'
+        isAr ? 'تعذر إتمام العملية.' : 'Unable to complete sign in.'
       );
     } finally {
       setLoading(false);

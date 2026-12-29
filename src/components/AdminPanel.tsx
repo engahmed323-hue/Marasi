@@ -20,6 +20,12 @@ import {
 import type { Language, ServiceCategory, ServiceItem } from '../data/marasiData';
 import { isSafeDisplayUrl, type SiteContent, type SiteImages } from '../types/siteContent';
 import { cloneSiteContent, getDefaultSiteContent } from '../utils/defaultContent';
+import {
+  changeAdminPassword,
+  resetSiteContent,
+  saveSiteContent,
+  uploadAdminImage,
+} from '../utils/apiAdapter';
 
 type AdminTab = 'company' | 'services' | 'supplies' | 'images' | 'security';
 
@@ -129,34 +135,28 @@ export function AdminPanel({
     setSaving(true);
     setStatusMsg(null);
     try {
-      const res = await fetch('/api/admin/content', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(draft),
-      });
+      const res = await saveSiteContent(token, draft);
       if (res.status === 401) {
         onSessionExpired();
         return;
       }
-      const data = (await res.json().catch(() => ({}))) as {
-        content?: SiteContent;
-        error?: string;
-      };
-      if (!res.ok || !data.content) {
+      if (!res.ok || !res.content) {
         setStatusMsg({
           type: 'err',
-          text: isAr
-            ? 'تعذر حفظ التعديلات. تحقق من صحة البريد الإلكتروني ورقم الهاتف والصور.'
-            : 'Could not save changes. Please verify email, phone, and image fields.',
+          text:
+            res.error === 'storage_quota'
+              ? isAr
+                ? 'المساحة التخزينية على الجهاز ممتلئة. استخدم صوراً أصغر حجماً.'
+                : 'Device storage is full. Please use smaller images.'
+              : isAr
+                ? 'تعذر حفظ التعديلات. تحقق من صحة البريد الإلكتروني ورقم الهاتف والصور.'
+                : 'Could not save changes. Please verify email, phone, and image fields.',
         });
         return;
       }
-      setDraft(cloneSiteContent(data.content));
+      setDraft(cloneSiteContent(res.content));
       setDirty(false);
-      onSaved(data.content);
+      onSaved(res.content);
       setStatusMsg({
         type: 'ok',
         text: isAr ? 'تم حفظ التعديلات ونشرها على الموقع.' : 'Changes saved and published.',
@@ -164,7 +164,7 @@ export function AdminPanel({
     } catch {
       setStatusMsg({
         type: 'err',
-        text: isAr ? 'حدث خطأ أثناء الاتصال بالخادم.' : 'Network error while saving.',
+        text: isAr ? 'حدث خطأ أثناء الحفظ.' : 'Error while saving.',
       });
     } finally {
       setSaving(false);
@@ -201,29 +201,12 @@ export function AdminPanel({
     setUploadingKey(slot);
     setStatusMsg(null);
     try {
-      const dataUrl = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result));
-        reader.onerror = () => reject(new Error('read_error'));
-        reader.readAsDataURL(file);
-      });
-
-      const res = await fetch('/api/admin/upload', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ dataUrl }),
-      });
-
+      const res = await uploadAdminImage(token, file);
       if (res.status === 401) {
         onSessionExpired();
         return;
       }
-
-      const data = (await res.json().catch(() => ({}))) as { url?: string };
-      if (!res.ok || !data.url) {
+      if (!res.ok || !res.url) {
         setStatusMsg({
           type: 'err',
           text: isAr ? 'فشل رفع الصورة. تأكد من صلاحيتها.' : 'Image upload failed.',
@@ -233,13 +216,13 @@ export function AdminPanel({
 
       updateDraft((prev) => ({
         ...prev,
-        images: { ...prev.images, [slot]: data.url! },
+        images: { ...prev.images, [slot]: res.url! },
       }));
       setStatusMsg({
         type: 'ok',
         text: isAr
-          ? 'تم رفع الصورة. اضغط "حفظ التعديلات" لتطبيقها على الموقع.'
-          : 'Image uploaded. Click "Save Changes" to publish it.',
+          ? 'تم تجهيز الصورة. اضغط "حفظ التعديلات" لتطبيقها.'
+          : 'Image ready. Click "Save Changes" to publish it.',
       });
     } catch {
       setStatusMsg({
@@ -272,17 +255,9 @@ export function AdminPanel({
     }
     setPwLoading(true);
     try {
-      const res = await fetch('/api/admin/change-password', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ currentPassword, newPassword }),
-      });
+      const res = await changeAdminPassword(token, currentPassword, newPassword);
       if (res.status === 401) {
-        const data = (await res.json().catch(() => ({}))) as { error?: string };
-        if (data.error === 'wrong_current_password') {
+        if (res.error === 'wrong_current_password') {
           setPwMsg({
             type: 'err',
             text: isAr ? 'كلمة المرور الحالية غير صحيحة.' : 'Current password is incorrect.',
@@ -309,7 +284,7 @@ export function AdminPanel({
     } catch {
       setPwMsg({
         type: 'err',
-        text: isAr ? 'تعذر الاتصال بالخادم.' : 'Network error.',
+        text: isAr ? 'حدث خطأ أثناء تحديث كلمة المرور.' : 'Network error.',
       });
     } finally {
       setPwLoading(false);
@@ -364,10 +339,7 @@ export function AdminPanel({
   const handleResetDefaults = async () => {
     setSaving(true);
     try {
-      const res = await fetch('/api/admin/reset', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await resetSiteContent(token);
       if (res.status === 401) {
         onSessionExpired();
         return;
