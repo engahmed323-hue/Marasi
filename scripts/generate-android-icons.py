@@ -3,9 +3,9 @@ from PIL import Image, ImageOps
 
 
 def main() -> None:
-    src_path = "public/icon.png"
+    src_path = "public/icon.png" if os.path.exists("public/icon.png") else "icon.png"
     if not os.path.exists(src_path):
-        print(f"Icon not found at {src_path}, skipping icon generation.")
+        print("Icon not found at public/icon.png or icon.png, skipping icon generation.")
         return
 
     src = Image.open(src_path).convert("RGBA")

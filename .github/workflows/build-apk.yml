@@ -27,20 +27,27 @@ jobs:
           java-version: 21
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm install --legacy-peer-deps --no-audit --no-fund
+
+      - name: Ensure icon.png is in public/
+        run: |
+          if [ ! -f "public/icon.png" ] && [ -f "icon.png" ]; then
+            mkdir -p public
+            cp icon.png public/icon.png
+          fi
 
       - name: Build web app for Android
         run: npx vite build --base=./
 
       - name: Install Capacitor Android tooling
-        run: npm install --no-save --no-audit --no-fund @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+        run: npm install --legacy-peer-deps --no-save --no-audit --no-fund @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
 
       - name: Generate Android project
         run: npx cap add android
 
-      - name: Apply Marasi app icon (public/icon.png)
+      - name: Apply Marasi app icon (icon.png)
         run: |
-          if [ -f "public/icon.png" ]; then
+          if [ -f "public/icon.png" ] || [ -f "icon.png" ]; then
             sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil
             python3 scripts/generate-android-icons.py
           fi
